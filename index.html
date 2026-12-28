@@ -1,0 +1,530 @@
+<!doctype html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<title>PNA Weather</title>
+<style>
+:root{color-scheme:dark;--bg:#080e19;--panel:#111c2c;--panel2:#172438;--line:#26364c;--muted:#9aabc1;--text:#f3f7ff;--blue:#65b8ff;--cyan:#62e0d0}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#152b45 0,#080e19 48%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;min-height:100vh}
+main{position:relative;z-index:1;max-width:760px;margin:auto;padding:22px 15px 48px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.brand{font-weight:850;letter-spacing:1.5px;font-size:22px}.brand span{color:var(--blue)}
+.version{font-size:11px;color:var(--muted);border:1px solid var(--line);padding:5px 9px;border-radius:20px}
+.header-tools{display:flex;align-items:center;gap:7px}
+#languageSelect{background:rgba(16,31,49,.72);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:6px 9px;font-weight:750;outline:none}
+.search{display:flex;gap:8px;margin-bottom:12px}
+input{min-width:0;flex:1;background:#111c2c;color:white;border:1px solid var(--line);border-radius:13px;padding:14px;font-size:16px;outline:none}
+input:focus{border-color:var(--blue)}
+button{border:0;border-radius:13px;padding:0 18px;background:linear-gradient(135deg,#5ab8ff,#3987e8);color:#06111e;font-weight:800;font-size:15px;cursor:pointer}
+button:disabled{opacity:.55}
+#status{font-size:13px;color:var(--muted);min-height:22px;margin:4px 2px 12px}
+#results{display:grid;gap:7px;margin-bottom:14px}
+.place{padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;color:var(--text);text-align:left}
+.card{background:linear-gradient(145deg,#15243a,#101a2a);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 12px 32px #0002}
+.hero{padding:22px;position:relative;overflow:hidden}
+.hero:after{content:"";position:absolute;width:180px;height:180px;border-radius:50%;background:#5ab8ff12;right:-60px;top:-65px}
+.location{font-size:15px;color:#c3d2e5}
+.temp{font-size:62px;line-height:1.1;font-weight:750;letter-spacing:-3px;margin:12px 0 2px}
+.condition{font-size:18px;color:#dce9f8}
+.sub{font-size:13px;color:var(--muted);margin-top:7px}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:18px}
+.metric{background:#ffffff08;border:1px solid #ffffff0d;border-radius:13px;padding:12px}
+.metric small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.metric b{font-size:17px}
+h2{font-size:17px;margin:0 0 13px}
+.section-note{font-size:12px;color:var(--muted);margin-top:-7px;margin-bottom:12px}
+.hourly{display:flex;gap:9px;overflow-x:auto;padding-bottom:5px}
+.hour{min-width:88px;text-align:center;background:#ffffff08;border:1px solid #ffffff0d;border-radius:13px;padding:12px 8px}
+.hour time{font-size:12px;color:var(--muted)}
+.hour .ico{font-size:22px;margin:8px 0}
+.hour b{display:block;font-size:17px}
+.hour small{display:block;color:var(--muted);font-size:11px;margin-top:5px}
+.hour-toggle{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;margin-top:9px;padding:6px 4px;border:1px solid #ffffff16;border-radius:9px;background:#ffffff08;color:var(--blue);font-size:11px;font-weight:700;cursor:pointer}
+.hour-toggle .chevron{display:inline-block;transition:transform .18s ease}
+.hour-toggle[aria-expanded="true"] .chevron{transform:rotate(180deg)}
+.hour-extra{margin-top:9px;padding-top:8px;border-top:1px solid #ffffff14;text-align:left}
+.hour-extra small{font-size:10px;line-height:1.45}
+.hour-extra[hidden]{display:none!important}
+.hour{min-width:112px}
+.day-detail{border-bottom:1px solid #ffffff10}.day-detail:last-child{border:0}.day{display:grid;grid-template-columns:1.2fr 1fr auto;align-items:center;gap:8px;padding:12px 0;font-size:13px;cursor:pointer;list-style:none}.day::-webkit-details-marker{display:none}.day:after{content:"⌄";color:var(--muted);font-size:17px;margin-left:3px}.day-detail[open]>.day:after{content:"⌃"}.dayname{font-weight:650}.daydesc{color:var(--muted);font-size:11px;margin-top:3px}.range{white-space:nowrap}.rain{color:#8ecbff;text-align:right;white-space:nowrap}.period-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:0 0 12px}.period{background:#ffffff08;border:1px solid #ffffff0d;border-radius:13px;padding:11px;min-width:0}.period h3{font-size:13px;margin:0 0 8px;color:var(--cyan)}.period .period-condition{font-size:12px;margin-bottom:8px}.period p{font-size:11px;color:var(--muted);margin:5px 0}.period b{color:var(--text);font-weight:650}@media(max-width:390px){.period-grid{grid-template-columns:1fr}.day{grid-template-columns:1.1fr 1fr auto}}
+.pna{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pna strong{color:var(--cyan)}
+.pna-level{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+.pna-badge{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:rgba(101,184,255,.16);border:1px solid rgba(101,184,255,.32);font-size:12px;font-weight:800;color:var(--blue)}
+.pna-name{font-size:14px;font-weight:750;color:var(--text)}
+.hour-extra .pna-hour{color:var(--cyan);font-weight:750}
+footer{text-align:center;color:#70839c;font-size:11px;margin-top:22px}
+
+.city-manager{margin:8px 0 14px;padding:12px;background:rgba(17,28,44,.62);border:1px solid var(--line);border-radius:15px}
+.city-manager-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px;font-size:12px;color:var(--muted)}
+.city-count{font-weight:800;color:var(--cyan)}
+.city-list{display:flex;gap:7px;overflow-x:auto;padding:1px 1px 5px}
+.city-chip{flex:0 0 auto;padding:8px 11px;border:1px solid var(--line);border-radius:999px;background:#ffffff0a;color:var(--text);font-size:12px;font-weight:700}
+.city-chip.active{border-color:var(--blue);background:#65b8ff20;color:var(--blue)}
+.city-actions{display:flex;gap:8px;margin-top:8px}
+.city-actions button{min-height:36px;padding:0 12px;font-size:12px}
+.city-actions .secondary{background:#ffffff12;color:var(--text);border:1px solid var(--line)}
+.city-actions button:disabled{opacity:.4}
+.hidden{display:none!important}
+@media(min-width:600px){.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.hero .temp{font-size:76px}}
+
+/* PNA Weather live scene: lightweight CSS-only motion */
+body{position:relative;isolation:isolate}
+#weatherFx{position:fixed;inset:0;z-index:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .45s ease}
+#weatherFx.active{opacity:1}
+#weatherFx .particle{position:absolute;left:var(--x);top:-12%;width:var(--w);height:var(--h);border-radius:99px;background:var(--particle,#d8efff);opacity:var(--o);animation:weather-fall var(--dur) linear var(--delay) infinite;backface-visibility:hidden;box-shadow:0 0 5px #d9efff88}
+#weatherFx .cloud{position:absolute;left:var(--x);top:var(--y);width:var(--w);height:34px;border-radius:40px;background:var(--cloud,#a9bfd4);opacity:.48;animation:cloud-drift var(--dur) linear var(--delay) infinite;backface-visibility:hidden;filter:drop-shadow(0 5px 8px #07132155)}
+#weatherFx .cloud:before,#weatherFx .cloud:after{content:"";position:absolute;bottom:8px;border-radius:50%;background:inherit}
+#weatherFx .cloud:before{width:42%;height:145%;left:17%}
+#weatherFx .cloud:after{width:34%;height:115%;right:16%}
+#weatherFx .mist{position:absolute;left:-20%;width:140%;height:22%;top:var(--y);background:linear-gradient(90deg,transparent,var(--mist,#b7c9d8),transparent);opacity:.28;animation:mist-drift var(--dur) ease-in-out var(--delay) infinite alternate;backface-visibility:hidden}
+@keyframes weather-fall{to{transform:translate3d(var(--drift),115vh,0) rotate(18deg)}}
+#weatherFx.snow{background:linear-gradient(180deg,#8fb9d51a,transparent 65%)}
+#weatherFx.rain,#weatherFx.storm{background:linear-gradient(180deg,#18283a30,transparent 70%)}
+#weatherFx.sun{background:radial-gradient(ellipse at 85% 5%,#ffd76a18,transparent 48%)}
+#weatherFx .particle{transform:translate3d(0,0,0)}
+@media(max-width:600px){#weatherFx .cloud{height:26px;opacity:.4}}
+@keyframes cloud-drift{from{transform:translateX(-35vw)}to{transform:translateX(125vw)}}
+@keyframes mist-drift{from{transform:translateX(-8%)}to{transform:translateX(8%)}}
+@keyframes sun-pulse{0%,100%{opacity:.22;transform:scale(.96)}50%{opacity:.42;transform:scale(1.08)}}
+/* Day: broad warm halo plus a clearly visible sun disc */
+#weatherFx.sun:before{content:"";position:absolute;width:82vw;height:82vw;max-width:680px;max-height:680px;right:-21vw;top:-30vw;border-radius:50%;background:radial-gradient(circle,rgba(255,224,132,.58) 0,rgba(255,211,95,.32) 30%,rgba(255,204,85,.14) 55%,transparent 74%);filter:blur(3px);animation:sun-pulse 7s ease-in-out infinite}
+#weatherFx.sun:after{content:"";position:absolute;right:clamp(24px,11%,110px);top:clamp(24px,8%,90px);width:clamp(42px,10vw,82px);height:clamp(42px,10vw,82px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9d9 0,#ffe58a 38%,#ffbf45 78%,#f49a28 100%);box-shadow:0 0 18px 8px #ffd76a99,0 0 48px 22px #ffc94d66,0 0 100px 42px #ffbd3840;animation:sun-pulse 7s ease-in-out infinite}
+/* Night: cool moonlight halo plus the visible moon */
+#weatherFx.moon:before{content:"";position:absolute;width:72vw;height:72vw;max-width:590px;max-height:590px;right:-18vw;top:-27vw;border-radius:50%;background:radial-gradient(circle,rgba(190,215,255,.42) 0,rgba(166,199,255,.24) 30%,rgba(145,178,230,.12) 55%,transparent 74%);filter:blur(4px);animation:sun-pulse 9s ease-in-out infinite}
+#weatherFx.moon:after{content:"";position:absolute;right:9%;top:7%;width:clamp(34px,8vw,68px);height:clamp(34px,8vw,68px);border-radius:50%;background:radial-gradient(circle at 35% 32%,#fffdf0 0,#e6edff 48%,#b7c9e8 100%);box-shadow:0 0 16px 7px #d4e3ff99,0 0 42px 18px #a9c5ff66,0 0 86px 34px #91baff38;opacity:1;animation:sun-pulse 9s ease-in-out infinite}
+#weatherFx.night-cloud:before{content:"";position:absolute;right:-13vw;top:-21vw;width:58vw;height:58vw;max-width:460px;max-height:460px;border-radius:50%;background:radial-gradient(circle,rgba(174,205,255,.24),transparent 73%)}
+#weatherFx.lightning:after{content:"";position:absolute;inset:0;background:#dcecff;opacity:0;animation:lightning-flash 8s linear infinite}
+@keyframes lightning-flash{0%,31%,33%,67%,69%,100%{opacity:0}32%,68%{opacity:.17}}
+body.weather-day{--bg:#26394d;--panel:#26394d;--panel2:#30475e;--line:#49627a;--muted:#c0cfdd;--text:#f3f7ff;--blue:#8bcaff;--cyan:#83e8df;background:linear-gradient(180deg,#263d55 0%,#1b2d42 55%,#152338 100%);color:var(--text)}
+body.weather-day .card{background:linear-gradient(145deg,#263b52ed,#1b2c40ed);border-color:#49627a;box-shadow:0 12px 32px #0004}
+body.weather-day input{background:#263b52;color:#f3f7ff;border-color:#49627a}
+body.weather-day .place{background:#30475e;color:#f3f7ff;border-color:#49627a}
+body.weather-day .metric,body.weather-day .hour,body.weather-day .period{background:#30475ecc;border-color:#49627a}
+body.weather-day .condition{color:#e2efff}
+body.weather-day .hour-toggle{background:#30475e;border-color:#49627a}
+body.weather-day .hero:after{background:#8bcaff22}
+body.weather-night{background:radial-gradient(ellipse at top,#152b45 0,#080e19 52%);color:#f3f7ff}
+@media(prefers-reduced-motion:reduce){#weatherFx *,#weatherFx:before,#weatherFx:after{animation:none!important;transition:none!important}}
+
+
+/* Glass panels: transparent enough to reveal the animated weather scene */
+.card{background:rgba(12,24,40,.56)!important;border:1px solid rgba(210,232,255,.20)!important;box-shadow:0 10px 28px rgba(0,0,0,.18)!important}
+.metric,.hour,.period{background:rgba(20,39,60,.38)!important;border:1px solid rgba(220,238,255,.16)!important}
+input{background:rgba(16,31,49,.48)!important;border:1px solid rgba(210,232,255,.22)!important}
+.place{background:rgba(25,45,66,.52)!important;border:1px solid rgba(210,232,255,.18)!important}
+.hour-toggle{background:rgba(24,46,68,.42)!important;border-color:rgba(220,238,255,.18)!important}
+.period-grid .period{background:rgba(20,39,60,.38)!important}
+body.weather-day .card{background:rgba(18,35,54,.48)!important;border-color:rgba(220,238,255,.24)!important}
+body.weather-day .metric,body.weather-day .hour,body.weather-day .period{background:rgba(30,54,77,.34)!important;border-color:rgba(230,243,255,.20)!important}
+body.weather-day input{background:rgba(30,54,77,.42)!important}
+body.weather-day .place{background:rgba(30,54,77,.46)!important}
+body.weather-day .hour-toggle{background:rgba(30,54,77,.38)!important}
+
+/* PNA 2.0: compact partly-cloudy icon */
+.partly-icon{display:inline-block;position:relative;vertical-align:middle;width:44px;height:34px;flex:0 0 44px;margin-right:2px}
+.partly-icon .sun-disc{position:absolute;z-index:1;right:3px;top:0;width:23px;height:23px;border-radius:50%;background:radial-gradient(circle at 34% 30%,#fff8cf 0,#ffe16b 48%,#ffb72f 100%);box-shadow:0 0 7px 2px #ffd76a88,0 0 13px 5px #ffc94d55}
+.partly-icon .cloud-shape{position:absolute;z-index:2;left:1px;bottom:2px;width:40px;height:17px;border-radius:14px;background:linear-gradient(180deg,#fff 0%,#f2f6fb 100%);box-shadow:0 2px 5px #13283a33}
+.partly-icon .cloud-shape:before{content:"";position:absolute;left:10px;bottom:6px;width:22px;height:22px;border-radius:50%;background:#fff}
+.partly-icon .cloud-shape:after{content:"";position:absolute;right:5px;bottom:5px;width:17px;height:17px;border-radius:50%;background:#f8fafc}
+/* PNA: animated partly-cloudy icons (day and night) */
+.partly-icon .sun-disc{animation:partly-sun-glow 4s ease-in-out infinite}
+.partly-icon .cloud-shape{animation:partly-cloud-drift 4.8s ease-in-out infinite alternate}
+.partly-icon.night-partly .moon-disc{position:absolute;z-index:1;right:3px;top:0;width:23px;height:23px;border-radius:50%;background:radial-gradient(circle at 35% 32%,#fffdf0 0,#e6edff 48%,#b7c9e8 100%);box-shadow:0 0 7px 2px #d4e3ff99,0 0 13px 5px #a9c5ff66}
+.partly-icon.night-partly .cloud-shape{background:linear-gradient(180deg,#dce8f6 0%,#aebed2 100%)}
+.partly-icon.night-partly .cloud-shape:before{background:#dce8f6}
+.partly-icon.night-partly .cloud-shape:after{background:#c5d3e5}
+@keyframes partly-cloud-drift{0%{transform:translateX(-2px)}100%{transform:translateX(3px)}}
+@keyframes partly-sun-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.12)}}
+.partly-icon.night-partly .cloud-shape{animation:partly-cloud-drift 5.2s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.partly-icon .sun-disc,.partly-icon .cloud-shape{animation:none!important}}
+.condition{display:flex;align-items:center;gap:3px;min-height:60px}
+.hour .partly-icon-small{transform:none;width:28px;height:22px;flex:0 0 28px;margin:0 auto}
+.hour .partly-icon-small .sun-disc{right:2px;top:0;width:14px;height:14px;box-shadow:0 0 4px 1px #ffd76a88,0 0 7px 2px #ffc94d55}
+.hour .partly-icon-small .cloud-shape{left:1px;bottom:1px;width:25px;height:10px;border-radius:9px}
+.hour .partly-icon-small .cloud-shape:before{left:6px;bottom:4px;width:13px;height:13px}
+.hour .partly-icon-small .cloud-shape:after{right:3px;bottom:3px;width:10px;height:10px}
+.hour .ico{display:flex;align-items:center;justify-content:center;min-height:38px}
+
+/* Make every information surface genuinely translucent */
+.card,.city-manager,.metric,.hour,.period,.place,.city-chip,.hour-toggle,
+input,.hour-extra,.period-grid .period{
+ background-color:rgba(17,34,53,.38)!important;
+ border-color:rgba(220,238,255,.20)!important;
+ -webkit-backdrop-filter:none!important;
+ backdrop-filter:none!important;
+}
+.card{background:linear-gradient(145deg,rgba(21,39,59,.48),rgba(13,27,44,.42))!important}
+body.weather-day .card{background:linear-gradient(145deg,rgba(45,72,96,.42),rgba(27,48,69,.38))!important}
+body.weather-day .city-manager,body.weather-day .metric,body.weather-day .hour,
+body.weather-day .period,body.weather-day .place,body.weather-day .city-chip,
+body.weather-day .hour-toggle,body.weather-day input{
+ background-color:rgba(48,73,96,.34)!important;
+ border-color:rgba(235,246,255,.24)!important;
+}
+#weatherFx.moon:before{
+ background:radial-gradient(circle,rgba(205,225,255,.56) 0,rgba(180,207,255,.32) 31%,rgba(155,190,245,.17) 56%,transparent 75%);
+}
+#weatherFx.moon:after{
+ box-shadow:0 0 20px 9px #dceaffaa,0 0 54px 24px #b9d1ff77,0 0 105px 42px #91baff4d;
+}
+
+
+
+/* Night partly cloudy: moon remains behind drifting clouds; overcast (code 3) has no moon. */
+#weatherFx.night-partly:before{content:"";position:absolute;width:72vw;height:72vw;max-width:590px;max-height:590px;right:-18vw;top:-27vw;border-radius:50%;background:radial-gradient(circle,rgba(190,215,255,.42) 0,rgba(166,199,255,.24) 30%,rgba(145,178,230,.12) 55%,transparent 74%);filter:blur(4px);animation:sun-pulse 9s ease-in-out infinite}
+#weatherFx.night-partly:after{content:"";position:absolute;right:9%;top:7%;width:clamp(34px,8vw,68px);height:clamp(34px,8vw,68px);border-radius:50%;background:radial-gradient(circle at 35% 32%,#fffdf0 0,#e6edff 48%,#b7c9e8 100%);box-shadow:0 0 16px 7px #d4e3ff99,0 0 42px 18px #a9c5ff66,0 0 86px 34px #91baff38}
+.pna-weather-svg{display:inline-block;flex:0 0 auto}\n</style>
+</head>
+<body class="weather-night">
+<div id="weatherFx" aria-hidden="true"></div>
+<main>
+<header><div class="brand">PNA <span>WEATHER</span></div><div class="header-tools"><select id="languageSelect" aria-label="Dil seçimi"><option value="az">AZ</option><option value="en">EN</option><option value="ru">RU</option></select><div class="version">APK 2.0</div></div></header>
+<form class="search" id="searchForm">
+<input id="city" autocomplete="off" placeholder="Şəhər axtar... (məs. Biləsuvar)" aria-label="Şəhər adı">
+<button id="searchBtn">Axtar</button>
+</form>
+<div id="status">Şəhər axtararaq başla.</div>
+<div id="results"></div>
+<div class="city-manager" id="cityManager">
+ <div class="city-manager-head"><span>Saxlanmış şəhərlər</span><span class="city-count" id="cityCount">0/10</span></div>
+ <div class="city-list" id="cityList"></div>
+ <div class="city-actions">
+  <button type="button" class="secondary" id="refreshCity">↻ Yenilə</button>
+  <button type="button" class="secondary" id="removeCity">− Şəhəri sil</button>
+ </div>
+</div>
+<section id="weather" class="hidden">
+<div class="card hero">
+<div class="location" id="place"></div>
+<div class="temp" id="temp">--°</div>
+<div class="condition" id="condition">—</div>
+<div class="sub" id="feels">Hiss edilən: —</div>
+<div class="metrics" id="metrics"></div>
+</div>
+<div class="card">
+<div class="pna"><h2>☃ PNA yağıntı göstəricisi</h2><strong id="pna">—</strong></div>
+<div class="section-note">Təxmini təsnifatdır; rəsmi meteoroloji xəbərdarlıq deyil.</div>
+<div class="pna-level"><span class="pna-badge" id="pnaLevel">PNA —</span><span class="pna-name" id="pnaName">—</span></div>
+<div class="sub" id="pnaNote"></div>
+</div>
+<div class="card">
+<h2>⏱ Növbəti 24 saat</h2>
+<div class="section-note">Saatlıq temperatur və yağıntı ehtimalı</div>
+<div class="hourly" id="hourly"></div>
+</div>
+<div class="card">
+<h2>📅 13 günlük proqnoz</h2>
+<div class="section-note">Gündəlik minimum/maksimum temperatur və yağıntı</div>
+<div id="daily"></div>
+</div>
+</section>
+<footer>Data: Open-Meteo · PNA Weather<div style="margin-top:6px">(C)2026 pnaweather by Aziz</div></footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const descriptionsByLang={
+az:{0:"Açıq səma",1:"Əsasən açıq",2:"Qismən buludlu",3:"Buludlu",45:"Duman",48:"Şaxtalı duman",51:"Zəif çiskin",53:"Mülayim çiskin",55:"Güclü çiskin",56:"Donan çiskin",57:"Güclü donan çiskin",61:"Zəif yağış",63:"Mülayim yağış",65:"Güclü yağış",66:"Donan yağış",67:"Güclü donan yağış",71:"Zəif qar",73:"Mülayim qar",75:"Güclü qar",77:"Qar dənələri",80:"Yağış leysanı",81:"Mülayim leysan",82:"Güclü leysan",85:"Qar leysanı",86:"Güclü qar leysanı",95:"Tufan",96:"Dolu ehtimallı tufan",99:"Güclü dolulu tufan"},
+en:{0:"Clear sky",1:"Mainly clear",2:"Partly cloudy",3:"Overcast",45:"Fog",48:"Rime fog",51:"Light drizzle",53:"Moderate drizzle",55:"Dense drizzle",56:"Freezing drizzle",57:"Heavy freezing drizzle",61:"Light rain",63:"Moderate rain",65:"Heavy rain",66:"Freezing rain",67:"Heavy freezing rain",71:"Light snow",73:"Moderate snow",75:"Heavy snow",77:"Snow grains",80:"Rain showers",81:"Moderate rain showers",82:"Heavy rain showers",85:"Snow showers",86:"Heavy snow showers",95:"Thunderstorm",96:"Thunderstorm with possible hail",99:"Severe hailstorm"},
+ru:{0:"Ясное небо",1:"Преимущественно ясно",2:"Переменная облачность",3:"Пасмурно",45:"Туман",48:"Изморозевый туман",51:"Слабая морось",53:"Умеренная морось",55:"Сильная морось",56:"Ледяная морось",57:"Сильная ледяная морось",61:"Небольшой дождь",63:"Умеренный дождь",65:"Сильный дождь",66:"Ледяной дождь",67:"Сильный ледяной дождь",71:"Небольшой снег",73:"Умеренный снег",75:"Сильный снег",77:"Снежные зёрна",80:"Ливень",81:"Умеренный ливень",82:"Сильный ливень",85:"Снегопад",86:"Сильный снегопад",95:"Гроза",96:"Гроза с возможным градом",99:"Сильный град"}
+};
+let currentLanguage="az";
+function desc(code){return (descriptionsByLang[currentLanguage]||descriptionsByLang.az)[code]||({az:"Naməlum hava",en:"Unknown weather",ru:"Неизвестная погода"}[currentLanguage]);}
+
+function icon(code,isDay=1,compact=false,rain=0,snow=0){
+ const c=Number(code), r=Number(rain)||0, s=Number(snow)||0;
+ // Preserve the APK's original animated day/night partly-cloudy icons.
+ if((c===1||c===2)&&Number(isDay)===1)
+  return compact?'<span class="partly-icon partly-icon-small" aria-label="Qismən buludlu"><i class="sun-disc"></i><i class="cloud-shape"></i></span>':'<span class="partly-icon" aria-label="Qismən buludlu"><i class="sun-disc"></i><i class="cloud-shape"></i></span>';
+ if(c===2&&Number(isDay)!==1)
+  return compact?'<span class="partly-icon partly-icon-small night-partly" aria-label="Gecə qismən buludlu"><i class="moon-disc"></i><i class="cloud-shape"></i></span>':'<span class="partly-icon night-partly" aria-label="Gecə qismən buludlu"><i class="moon-disc"></i><i class="cloud-shape"></i></span>';
+
+ let file="cloudy.svg", label="Buludlu";
+ if(s>0&&r>0){file="sleet.svg";label="Sulu qar";}
+ else if([71,73,75,77,85,86].includes(c)||s>0){file=[75,86].includes(c)?"heavy_snow.svg":"snowy.svg";label="Qar";}
+ else if([61,63,65,66,67,80,81,82,51,53,55,56,57].includes(c)||r>0){file=[65,82].includes(c)?"heavy_rain.svg":"rainy.svg";label="Yağış";}
+ else if([45,48].includes(c)){file="fog.svg";label="Duman";}
+ else if([95,96,99].includes(c)){file="thunderstorm.svg";label="Tufan";}
+ else if(c===0){file=Number(isDay)===1?"sunny.svg":"night_clear.svg";label=Number(isDay)===1?"Açıq səma":"Aydın gecə";}
+ else if(c===1&&Number(isDay)!==1){file="night_clear.svg";label="Əsasən açıq gecə";}
+ else if(c===3){file="cloudy.svg";label="Buludlu";}
+ const size=compact?"30px":"44px";
+ return `<img class="pna-weather-svg" src="weather_icons/${file}" alt="${label}" aria-label="${label}" style="width:${size};height:${size};object-fit:contain;vertical-align:middle">`;
+}
+function val(x,unit=""){return x===null||x===undefined?"—":`${Math.round(x*10)/10}${unit}`;}
+function pnaLabel(code,temp,rain,snow,precip=0){
+ const c=Number(code)||0, r=Number(rain)||0, s=Number(snow)||0, p=Number(precip)||0;
+ // PNA-nın daxili 14 pilləli təsnifatı; rəsmi meteoroloji şkala deyil.
+ if(s>0 && r>0) return {level:7,name:"Yağış və qar qarışığı",note:"Yağış və qar göstəriciləri birlikdədir."};
+ if([56,57].includes(c)) return {level:2,name:"Zəif donan yağış",note:"Donan çiskin/yağış şəraiti."};
+ if([66,67].includes(c)) return {level:2,name:"Donan yağış",note:"Maye yağıntı soyuq səthlərdə dona bilər."};
+ if([71,77].includes(c)) return {level:4,name:c===77?"Qar dənəcikləri":"Zəif qar",note:"Zəif qar yağıntısı."};
+ if(c===73) return {level:9,name:"Mülayim qar",note:"Mülayim intensivlikli qar."};
+ if(c===75) return {level:11,name:"Güclü qar",note:"Güclü qar yağıntısı."};
+ if(c===85) return {level:6,name:"Zəif qar leysanı",note:"Qar qısa müddətli leysan şəklində yağa bilər."};
+ if(c===86) return {level:12,name:"Güclü qar leysanı",note:"İntensiv qar leysanı."};
+ if(s>0) return {level:s>=2?11:s>=0.5?9:4,name:s>=2?"Güclü qar":s>=0.5?"Mülayim qar":"Zəif qar",note:"Open-Meteo qar göstəricisinə əsasən."};
+ if([51,53,55].includes(c)) return {level:c===51?2:c===53?3:5,name:c===51?"Zəif çiskin":c===53?"Mülayim çiskin":"Güclü çiskin",note:"Çiskin yağıntısı."};
+ if([61,63,65].includes(c)) return {level:c===61?3:c===63?4:5,name:c===61?"Zəif yağış":c===63?"Mülayim yağış":"Güclü yağış",note:"Yağış intensivliyi WMO hava koduna əsaslanır."};
+ if([80,81,82].includes(c)) return {level:c===80?6:c===81?10:12,name:c===80?"Zəif yağış leysanı":c===81?"Mülayim yağış leysanı":"Güclü yağış leysanı",note:"Yağış leysanı."};
+ if([95,96,99].includes(c)) return {level:c===95?13:14,name:c===95?"Şimşəkli tufan":"Dolulu güclü tufan",note:"Tufan və mümkün dolu təhlükəsi."};
+ if(p>0 || r>0) return {level:3,name:"Yağıntı",note:"Yağıntı qeydə alınıb; növü kodla tam dəqiqləşməyib."};
+ return {level:0,name:"Yağıntı yoxdur",note:"Cari məlumatda yağıntı göstərilmir."};
+}
+function pnaHourly(code,rain,snow,precip){return pnaLabel(code,0,rain,snow,precip);}
+
+async function getJSON(url){
+ const response=await fetch(url);
+ if(!response.ok)throw new Error("Server xətası: "+response.status);
+ return await response.json();
+}
+async function searchCity(q){
+ $("status").textContent=tr("searching");$("results").innerHTML="";$("weather").classList.add("hidden");$("searchBtn").disabled=true;
+ try{
+  const url="https://geocoding-api.open-meteo.com/v1/search?name="+encodeURIComponent(q)+"&count=8&language=az&format=json";
+  const j=await getJSON(url);
+  if(!j.results||!j.results.length){$("status").textContent=tr("notFound");return;}
+  $("status").textContent=tr("choose");
+  j.results.forEach(p=>{const b=document.createElement("button");b.type="button";b.className="place";b.textContent=[p.name,p.admin1,p.country].filter(Boolean).join(", ");b.onclick=()=>addCity(p);$("results").appendChild(b);});
+ }catch(e){$("status").textContent=tr("error")+": "+e.message;}finally{$("searchBtn").disabled=false;}
+}
+const CITY_STORAGE_KEY="pna_weather_cities_v1";
+const DATA_STORAGE_KEY="pna_weather_city_data_v1";
+const ACTIVE_CITY_KEY="pna_weather_active_city_v1";
+let savedCities=[];
+let cityData={};
+let activeCityId=null;
+function cityId(p){return `${Number(p.latitude).toFixed(4)},${Number(p.longitude).toFixed(4)}`;}
+function cityLabel(p){return [p.name,p.admin1,p.country].filter(Boolean).join(", ");}
+function persistCities(){try{localStorage.setItem(CITY_STORAGE_KEY,JSON.stringify(savedCities));}catch(e){}}
+function persistData(){try{localStorage.setItem(DATA_STORAGE_KEY,JSON.stringify(cityData));}catch(e){}}
+function renderCityList(){
+ const list=$("cityList");list.innerHTML="";
+ $("cityCount").textContent=`${savedCities.length}/10`;
+ savedCities.forEach(city=>{
+  const b=document.createElement("button");b.type="button";
+  b.className="city-chip"+(city.id===activeCityId?" active":"");
+  b.textContent=city.name;b.title=cityLabel(city);
+  b.onclick=()=>selectCity(city.id);list.appendChild(b);
+ });
+ $("removeCity").disabled=!activeCityId||savedCities.length<=1;
+ $("refreshCity").disabled=!activeCityId;
+}
+function saveCurrentSnapshot(id,data){cityData[id]={data,savedAt:Date.now()};persistData();}
+function addCity(p){
+ const id=cityId(p);let city=savedCities.find(x=>x.id===id);
+ if(!city){
+  if(savedCities.length>=10){$("status").textContent=tr("maxCities");$("results").innerHTML="";return;}
+  city={id,latitude:Number(p.latitude),longitude:Number(p.longitude),name:p.name,admin1:p.admin1||"",country:p.country||""};
+  savedCities.push(city);persistCities();
+ }
+ $("results").innerHTML="";$("city").value=city.name;selectCity(id);
+}
+function selectCity(id){
+ const city=savedCities.find(x=>x.id===id);if(!city)return;
+ activeCityId=id;try{localStorage.setItem(ACTIVE_CITY_KEY,id);}catch(e){}
+ renderCityList();
+ const cached=cityData[id];
+ if(cached&&cached.data){
+  renderWeather(cityLabel(city),cached.data);$("weather").classList.remove("hidden");
+  $("status").textContent=tr("savedInfo")+" · "+new Date(cached.savedAt||Date.now()).toLocaleString("az-AZ");
+ }
+ loadWeather(city,{showCached:!!(cached&&cached.data)});
+}
+async function loadWeather(p,{showCached=false}={}){
+ const id=p.id||cityId(p);
+ $("status").textContent=showCached?tr("updating"):tr("loading");$("results").innerHTML="";
+ try{
+  const params=new URLSearchParams({
+   latitude:p.latitude,longitude:p.longitude,
+   current:"temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,snowfall,weather_code,cloud_cover,pressure_msl,wind_speed_10m,wind_direction_10m",
+   hourly:"temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,precipitation_probability,precipitation,rain,snowfall,weather_code,is_day",
+   daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+   forecast_days:"13",timezone:"auto"
+  });
+  const j=await getJSON("https://api.open-meteo.com/v1/forecast?"+params.toString());
+  saveCurrentSnapshot(id,j);
+  if(activeCityId===id){renderWeather(cityLabel(p),j);$("status").textContent=tr("updated");}
+ }catch(e){
+  if(activeCityId===id){
+   $("status").textContent=cityData[id]?tr("offline"):tr("error")+": "+e.message;
+   if(!cityData[id])$("weather").classList.add("hidden");
+  }
+ }
+}
+function removeActiveCity(){
+ if(!activeCityId||savedCities.length<=1)return;
+ const index=savedCities.findIndex(x=>x.id===activeCityId);if(index<0)return;
+ savedCities.splice(index,1);delete cityData[activeCityId];persistCities();persistData();
+ activeCityId=savedCities[Math.max(0,index-1)].id;renderCityList();selectCity(activeCityId);
+}
+
+function toggleHourDetails(button){
+ const panel=button.nextElementSibling;
+ const isOpen=button.getAttribute("aria-expanded")==="true";
+ button.setAttribute("aria-expanded",String(!isOpen));
+ panel.hidden=isOpen;
+ button.setAttribute("aria-label",button.closest(".hour").querySelector("time").textContent+" saatının detallarını "+(isOpen?"aç":"bağla"));
+ button.childNodes[0].textContent=isOpen?"Detallar ":"Bağla ";
+}
+
+
+function updateWeatherScene(code,isDay,rain=0,snow=0){
+ const fx=$("weatherFx");
+ if(!fx)return;
+ const c=Number(code),day=Number(isDay)===1;
+ document.body.classList.toggle("weather-day",day);
+ document.body.classList.toggle("weather-night",!day);
+ fx.className="";fx.innerHTML="";
+ let kind="cloud";
+ if([45,48].includes(c))kind="fog";
+ else if([71,73,75,77,85,86].includes(c)||(snow>0&&rain<=0))kind="snow";
+ else if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c)||(rain>0&&snow<=0))kind="rain";
+ else if([95,96,99].includes(c))kind="storm";
+ else if(c===0||c===1)kind=day?"sun":"moon";
+ else if(c===2)kind=day?"cloud":"night-partly";
+ else if(c===3)kind="cloud";
+ if(snow>0&&rain>0)kind="mix";
+ fx.classList.add("active",kind);
+ if(!day && kind==="cloud") fx.classList.add("night-cloud");
+ const fragment=document.createDocumentFragment();
+ const make=(cls,x,y,w,h,dur,delay,drift,opacity)=>{
+  const el=document.createElement("i");el.className=cls;
+  el.style.setProperty("--x",x+"%");
+  if(y!==null)el.style.setProperty("--y",y+"%");
+  el.style.setProperty("--w",w+"px");el.style.setProperty("--h",h+"px");
+  el.style.setProperty("--dur",dur+"s");el.style.setProperty("--delay",delay+"s");
+  el.style.setProperty("--drift",drift+"px");el.style.setProperty("--o",opacity);
+  fragment.appendChild(el);
+  return el;
+ };
+ if(kind==="sun"){
+  // Clear sky: only a soft CSS glow, no continuously running JS.
+ }else if(kind==="cloud"||kind==="night-partly"){
+  // Several clouds remain visible together, moving at different speeds.
+  const clouds=[
+   [-12,10,132,30,58,-4,.52],
+   [18,23,96,28,72,-22,.40],
+   [48,7,154,34,66,-38,.48],
+   [76,29,112,29,84,-51,.38],
+   [102,15,138,32,62,-17,.46]
+  ];
+  clouds.forEach(([x,y,w,h,dur,delay,opacity])=>make("cloud",x,y,w,h,dur,delay,0,opacity));
+ }else if(kind==="fog"){
+  for(let i=0;i<4;i++){const m=make("mist",0,18+i*17,0,0,18+i*3,-i*4,0,.4);m.style.width="140%";m.style.height="22%";}
+ }else if(kind==="rain"||kind==="mix"||kind==="storm"){
+  const count=kind==="storm"?54:kind==="mix"?38:64;
+  for(let i=0;i<count;i++)make("particle",((i*37)%100),null,kind==="mix"?2:2,kind==="mix"?8:17,kind==="storm"?0.72:kind==="mix"?1.2:0.85,-(i%12)*.19,kind==="mix"?-8:12,kind==="mix"?.65:.55);
+  if(kind==="storm")fx.classList.add("lightning");
+  for(let i=0;i<2;i++)make("cloud",i*54-8,10+i*9,145,34,42+i*6,-i*14,0,.58);
+ }else if(kind==="snow"){
+  const snowCount=window.matchMedia("(max-width: 600px)").matches?64:82;
+  for(let i=0;i<snowCount;i++)make("particle",((i*43)%100),null,3+(i%5),3+(i%5),5+(i%5)*.9,-(i%12)*.48,(i%2?22:-22),.98);
+
+ } 
+ fx.appendChild(fragment);
+ if(kind==="snow"){fx.querySelectorAll(".particle").forEach(el=>{el.style.borderRadius="50%";el.style.background=day?"#fff":"#dcecff";});}
+ if(kind==="mix"){
+  for(let i=0;i<12;i++){
+   const el=fx.children[i];if(el){el.style.borderRadius="50%";el.style.background="#e8f5ff";el.style.width="4px";el.style.height="4px";}
+  }
+ }
+}
+
+function hourlyPrecipName(code,rain,snow,precip){
+ const c=Number(code)||0, r=Number(rain)||0, s=Number(snow)||0, p=Number(precip)||0;
+ if(s>0 && r>0) return "Yağış və qar qarışığı";
+ if(s>0 || [71,73,75,77,85,86].includes(c)) return c===75||c===86||s>=2?"Güclü qar":c===73||s>=0.5?"Mülayim qar":"Zəif qar";
+ if([56,57,66,67].includes(c)) return "Donan yağış";
+ if([80,81,82].includes(c)) return "Leysan yağış";
+ if([51,53,55].includes(c)) return "Çiskin";
+ if([61,63,65].includes(c)) return "Yağış";
+ if([95,96,99].includes(c)) return "Şimşəkli tufan";
+ if(r>0 || p>0) return "Yağış";
+ if([45,48].includes(c)) return "Duman";
+ return "Yağıntısız";
+}
+
+function renderWeather(place,data){
+ const c=data.current,h=data.hourly,d=data.daily,code=c.weather_code;
+ updateWeatherScene(code,c.is_day,c.rain,c.snowfall);
+ $("weather").classList.remove("hidden");$("place").textContent=place;$("temp").textContent=val(c.temperature_2m,"°");
+ $("condition").innerHTML=icon(code,c.is_day,false,c.rain,c.snowfall)+" "+desc(code);
+ $("feels").textContent=`${tr("feels")}: ${val(c.apparent_temperature,"°C")} · ${c.is_day?tr("day"):tr("night")}`;
+ const ml=window.pnaMetricLabels||["Rütubət","Külək","Təzyiq","Buludluluq","Yağıntı","Yağış","Qar","Külək istiqaməti"];
+ const metrics=[[ml[0],val(c.relative_humidity_2m,"%")],[ml[1],val(c.wind_speed_10m," km/s")],[ml[2],val(c.pressure_msl," hPa")],[ml[3],val(c.cloud_cover,"%")],[ml[4],val(c.precipitation," mm")],[ml[5],val(c.rain," mm")],[ml[6],val(c.snowfall," cm")],[ml[7],val(c.wind_direction_10m,"°")]];
+ $("metrics").innerHTML=metrics.map(x=>`<div class="metric"><small>${x[0]}</small><b>${x[1]}</b></div>`).join("");
+ const pl=pnaLabel(code,c.temperature_2m,c.rain,c.snowfall,c.precipitation);$("pna").textContent=pl.name;$("pnaLevel").textContent=pl.level?`PNA ${tr("level")} ${pl.level}/14`:`PNA ${tr("level")} 0/14`;$("pnaName").textContent=pl.name;$("pnaNote").textContent=pl.note;
+ const currentHour=String(c.time).slice(0,13);let start=h.time.findIndex(t=>String(t).slice(0,13)===currentHour);
+ if(start<0)start=h.time.findIndex(t=>String(t)>=currentHour);if(start<0)start=0;
+ $("hourly").innerHTML="";
+ for(let i=start;i<Math.min(start+24,h.time.length);i++){
+  const dt=h.time[i].slice(11,16);
+  $("hourly").innerHTML+=`<div class="hour"><time>${dt}</time><div class="ico">${icon(h.weather_code[i],h.is_day[i],true,h.rain[i],h.snowfall[i])}</div><b>${val(h.temperature_2m[i],"°")}</b><small>Yağıntı ${val(h.precipitation_probability[i],"%")}</small><small>Qar ${val(h.snowfall[i]," cm")}</small><button class="hour-toggle" type="button" aria-expanded="false" aria-label="${dt} saatının detallarını aç" onclick="toggleHourDetails(this)">Detallar <span class="chevron">⌄</span></button><div class="hour-extra" hidden><small>Hava/yağıntı: ${hourlyPrecipName(h.weather_code[i],h.rain[i],h.snowfall[i],h.precipitation[i])}</small><small class="pna-hour">${(()=>{const q=pnaHourly(h.weather_code[i],h.rain[i],h.snowfall[i],h.precipitation[i]);return q.level?`PNA Səviyyə ${q.level}/14 · ${q.name}`:"PNA Səviyyə 0/14 · Yağıntı yoxdur"})()}</small><small>Hiss edilən: ${val(h.apparent_temperature[i],"°C")}</small><small>Rütubət: ${val(h.relative_humidity_2m[i],"%")}</small><small>Külək: ${val(h.wind_speed_10m[i]," km/s")}</small><small>Yağıntı: ${val(h.precipitation[i]," mm")}</small><small>Yağış: ${val(h.rain[i]," mm")}</small></div></div>`;
+ }
+ $("daily").innerHTML="";
+ for(let i=0;i<d.time.length;i++){
+  const date=new Date(d.time[i]+"T12:00:00");
+  const day=i===0?tr("today"):date.toLocaleDateString(currentLanguage==="az"?"az-AZ":currentLanguage==="ru"?"ru-RU":"en-US",{weekday:"short",day:"numeric",month:"short"});
+  const periods=[{label:tr("morning"),hour:8},{label:tr("tonight"),hour:23}].map(period=>{
+   const candidates=[];
+   for(let k=0;k<h.time.length;k++){
+    if(String(h.time[k]).slice(0,10)===d.time[i]){
+     const hour=Number(String(h.time[k]).slice(11,13));
+     candidates.push({index:k,diff:Math.abs(hour-period.hour)});
+    }
+   }
+   candidates.sort((a,b)=>a.diff-b.diff);
+   const k=candidates.length?candidates[0].index:-1;
+   if(k<0)return `<div class="period"><h3>${period.label}</h3><p>${tr("noData")}</p></div>`;
+   const isDay=h.is_day[k];
+   return `<div class="period"><h3>${period.label} · ${String(h.time[k]).slice(11,16)}</h3><div class="period-condition">${icon(h.weather_code[k],isDay,false,h.rain[k],h.snowfall[k])} ${desc(h.weather_code[k])}</div><p>${tr("temperature")}: <b>${val(h.temperature_2m[k],"°C")}</b></p><p>Hiss edilən: <b>${val(h.apparent_temperature[k],"°C")}</b></p><p>Rütubət: <b>${val(h.relative_humidity_2m[k],"%")}</b></p><p>Külək: <b>${val(h.wind_speed_10m[k]," km/s")}</b></p><p>${tr("precipChance")}: <b>${val(h.precipitation_probability[k],"%")}</b></p><p>Yağıntı: <b>${val(h.precipitation[k]," mm")}</b></p><p>Qar: <b>${val(h.snowfall[k]," cm")}</b></p></div>`;
+  }).join("");
+  $("daily").innerHTML+=`<details class="day-detail"><summary class="day"><div><div class="dayname">${day}</div><div class="daydesc">${icon(d.weather_code[i],1)} ${desc(d.weather_code[i])}</div></div><div class="range">${val(d.temperature_2m_min[i],"°")} / ${val(d.temperature_2m_max[i],"°")}</div><div class="rain">💧 ${val(d.precipitation_probability_max[i],"%")}</div></summary><div class="period-grid">${periods}</div></details>`;
+ }
+}
+const LANGUAGE_KEY="pna_weather_language_v1";
+const translations={
+az:{search:"Şəhər axtar... (məs. Biləsuvar)",searchBtn:"Axtar",start:"Şəhər axtararaq başla.",saved:"Saxlanmış şəhərlər",refresh:"↻ Yenilə",remove:"− Şəhəri sil",humidity:"Rütubət",wind:"Külək",pressure:"Təzyiq",cloudiness:"Buludluluq",precip:"Yağıntı",rain:"Yağış",snow:"Qar",windDir:"Külək istiqaməti",feels:"Hiss edilən",day:"Gündüz",night:"Gecə",hourly:"Növbəti 24 saat",daily:"13 günlük proqnoz",hourNote:"Saatlıq temperatur və yağıntı ehtimalı",dayNote:"Gündəlik minimum/maksimum temperatur və yağıntı",pnaTitle:"☃ PNA yağıntı göstəricisi",pnaNote:"Təxmini təsnifatdır; rəsmi meteoroloji xəbərdarlıq deyil.",today:"Bu gün",morning:"Səhər",tonight:"Gecə",details:"Detallar",close:"Bağla",precipChance:"Yağıntı ehtimalı",temperature:"Temperatur",noData:"Bu saat üçün məlumat yoxdur.",feelsLabel:"Hiss edilən",humidityLabel:"Rütubət",windLabel:"Külək",unknown:"Yağıntı yoxdur",searching:"Şəhər axtarılır…",notFound:"Şəhər tapılmadı. Başqa yazılış yoxla.",choose:"Nəticələrdən şəhəri seç:",maxCities:"Maksimum 10 şəhər əlavə edilə bilər. Əvvəlcə bir şəhəri sil.",savedInfo:"Saxlanmış məlumat göstərilir",updating:"Məlumat yenilənir…",loading:"Hava məlumatları yüklənir…",updated:"Məlumat yeniləndi və yadda saxlanıldı.",offline:"İnternet yoxdur. Son saxlanmış məlumat göstərilir.",error:"Xəta",typeCity:"Şəhər adını yaz (ən azı 2 hərf).",level:"Səviyyə"},
+en:{search:"Search city... (e.g. Bilasuvar)",searchBtn:"Search",start:"Start by searching for a city.",saved:"Saved cities",refresh:"↻ Refresh",remove:"− Remove city",humidity:"Humidity",wind:"Wind",pressure:"Pressure",cloudiness:"Cloud cover",precip:"Precipitation",rain:"Rain",snow:"Snow",windDir:"Wind direction",feels:"Feels like",day:"Day",night:"Night",hourly:"Next 24 hours",daily:"13-day forecast",hourNote:"Hourly temperature and precipitation probability",dayNote:"Daily minimum/maximum temperature and precipitation",pnaTitle:"☃ PNA precipitation indicator",pnaNote:"Estimated classification; not an official meteorological warning.",today:"Today",morning:"Morning",tonight:"Night",details:"Details",close:"Close",precipChance:"Precipitation probability",temperature:"Temperature",noData:"No data available for this hour.",feelsLabel:"Feels like",humidityLabel:"Humidity",windLabel:"Wind",unknown:"No precipitation",searching:"Searching for city…",notFound:"City not found. Try another spelling.",choose:"Choose a city from the results:",maxCities:"You can save up to 10 cities. Remove one first.",savedInfo:"Showing saved data",updating:"Updating data…",loading:"Loading weather data…",updated:"Data updated and saved.",offline:"No internet. Showing the last saved data.",error:"Error",typeCity:"Enter a city name (at least 2 letters).",level:"Level"},
+ru:{search:"Поиск города... (например, Билясувар)",searchBtn:"Поиск",start:"Начните с поиска города.",saved:"Сохранённые города",refresh:"↻ Обновить",remove:"− Удалить город",humidity:"Влажность",wind:"Ветер",pressure:"Давление",cloudiness:"Облачность",precip:"Осадки",rain:"Дождь",snow:"Снег",windDir:"Направление ветра",feels:"Ощущается как",day:"День",night:"Ночь",hourly:"Следующие 24 часа",daily:"Прогноз на 13 дней",hourNote:"Почасовая температура и вероятность осадков",dayNote:"Минимальная/максимальная температура и осадки за день",pnaTitle:"☃ Индикатор осадков PNA",pnaNote:"Приблизительная классификация; не является официальным метеопредупреждением.",today:"Сегодня",morning:"Утро",tonight:"Ночь",details:"Подробнее",close:"Закрыть",precipChance:"Вероятность осадков",temperature:"Температура",noData:"Нет данных для этого часа.",feelsLabel:"Ощущается как",humidityLabel:"Влажность",windLabel:"Ветер",unknown:"Без осадков",searching:"Поиск города…",notFound:"Город не найден. Попробуйте другое написание.",choose:"Выберите город из результатов:",maxCities:"Можно сохранить не более 10 городов. Сначала удалите один.",savedInfo:"Показаны сохранённые данные",updating:"Обновление данных…",loading:"Загрузка прогноза погоды…",updated:"Данные обновлены и сохранены.",offline:"Нет интернета. Показаны последние сохранённые данные.",error:"Ошибка",typeCity:"Введите название города (не менее 2 букв).",level:"Уровень"}
+};
+const tr=k=>(translations[currentLanguage]||translations.az)[k]||translations.az[k]||k;
+function applyLanguage(lang){
+ currentLanguage=translations[lang]?lang:"az";const t=translations[currentLanguage];document.documentElement.lang=currentLanguage;
+ $("languageSelect").value=currentLanguage;$("city").placeholder=t.search;$("city").setAttribute("aria-label",t.search);$("searchBtn").textContent=t.searchBtn;
+ $("status").textContent=t.start;$("cityManager").querySelector(".city-manager-head span:first-child").textContent=t.saved;
+ $("refreshCity").textContent=t.refresh;$("removeCity").textContent=t.remove;
+ const heads=document.querySelectorAll("#weather .card h2"),notes=document.querySelectorAll("#weather .section-note");
+ if(heads[0])heads[0].textContent=t.pnaTitle;if(heads[1])heads[1].textContent="⏱ "+t.hourly;if(heads[2])heads[2].textContent="📅 "+t.daily;
+ if(notes[0])notes[0].textContent=t.pnaNote;if(notes[1])notes[1].textContent=t.hourNote;if(notes[2])notes[2].textContent=t.dayNote;
+ window.pnaMetricLabels=[t.humidity,t.wind,t.pressure,t.cloudiness,t.precip,t.rain,t.snow,t.windDir];
+ try{localStorage.setItem(LANGUAGE_KEY,currentLanguage)}catch(e){}
+ if(activeCityId&&cityData[activeCityId]?.data){const city=savedCities.find(x=>x.id===activeCityId);if(city)renderWeather(cityLabel(city),cityData[activeCityId].data);}
+}
+$("languageSelect").addEventListener("change",e=>applyLanguage(e.target.value));
+applyLanguage(localStorage.getItem(LANGUAGE_KEY)||"az");
+document.addEventListener("visibilitychange",()=>{const fx=$("weatherFx");if(fx)fx.style.animationPlayState=document.hidden?"paused":"running";});
+$("searchForm").addEventListener("submit",e=>{e.preventDefault();const q=$("city").value.trim();if(q.length<2){$("status").textContent=tr("typeCity");return;}searchCity(q);});
+$("refreshCity").addEventListener("click",()=>{const city=savedCities.find(x=>x.id===activeCityId);if(city)loadWeather(city);});
+$("removeCity").addEventListener("click",removeActiveCity);
+try{
+ const parsed=JSON.parse(localStorage.getItem(CITY_STORAGE_KEY)||"[]");
+ if(Array.isArray(parsed))savedCities=parsed.filter(x=>x&&x.id&&Number.isFinite(Number(x.latitude))&&Number.isFinite(Number(x.longitude))).slice(0,10);
+ const stored=JSON.parse(localStorage.getItem(DATA_STORAGE_KEY)||"{}");
+ if(stored&&typeof stored==="object"&&!Array.isArray(stored))cityData=stored;
+}catch(e){savedCities=[];cityData={};}
+if(savedCities.length){
+ renderCityList();
+ const lastId=localStorage.getItem(ACTIVE_CITY_KEY);
+ activeCityId=savedCities.some(x=>x.id===lastId)?lastId:savedCities[0].id;
+ selectCity(activeCityId);
+}else{
+ addCity({name:"Biləsuvar",admin1:"",country:"Azərbaycan",latitude:39.4583,longitude:48.545});
+}
+</script>
+</body>
+</html>
